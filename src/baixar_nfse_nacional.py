@@ -308,6 +308,9 @@ def extrair_dados_nfse_xml(caminho_xml: str) -> dict | None:
     if not id_nfse:
         id_nfse = os.path.splitext(os.path.basename(caminho_xml))[0]
 
+    id_dps = inf_dps.attrib.get("Id", "").strip() if inf_dps is not None else ""
+    serie_dps = buscar_texto_tag(inf_dps, "serie")
+    n_dps = buscar_texto_tag(inf_dps, "nDPS")
     n_nfse = buscar_texto_tag(inf_nfse, "nNFSe")
     n_dfse = buscar_texto_tag(inf_nfse, "nDFSe")
     c_stat = buscar_texto_tag(inf_nfse, "cStat")
@@ -321,6 +324,9 @@ def extrair_dados_nfse_xml(caminho_xml: str) -> dict | None:
 
     return {
         "Id": id_nfse,
+        "Id_DPS": id_dps,
+        "serie_DPS": serie_dps,
+        "nDPS": n_dps,
         "nNFSe": n_nfse,
         "nDFSe": n_dfse,
         "cStat": c_stat,
@@ -340,7 +346,7 @@ def gerar_csv_dos_xmls(pasta_xmls: str, caminho_csv: str) -> int:
         if nome.lower().endswith(".xml")
     )
 
-    cabecalho = "Id;nNFSe;nDFSe;cStat;Data;Hora;CNPJ_Tomador;xNome;vServ"
+    cabecalho = "Id;nNFSe;nDFSe;cStat;Data;Hora;CNPJ_Tomador;xNome;vServ;Id_DPS;serie_DPS;nDPS"
     linhas = [cabecalho]
 
     for arq in arquivos_xml:
@@ -349,6 +355,7 @@ def gerar_csv_dos_xmls(pasta_xmls: str, caminho_csv: str) -> int:
             continue
 
         id_aspas = colocar_entre_aspas(dados["Id"])
+        id_dps_aspas = colocar_entre_aspas(dados["Id_DPS"])
         cnpj_aspas = colocar_entre_aspas(dados["CNPJ_Tomador"])
         nome_aspas = colocar_entre_aspas(dados["xNome"])
 
@@ -362,6 +369,9 @@ def gerar_csv_dos_xmls(pasta_xmls: str, caminho_csv: str) -> int:
             cnpj_aspas,
             nome_aspas,
             dados["vServ"],
+            id_dps_aspas,
+            dados["serie_DPS"],
+            dados["nDPS"],
         ])
         linhas.append(linha)
 
@@ -498,6 +508,7 @@ def main():
 
     if data_fim < data_ini:
         print("Erro: a data final não pode ser anterior à data inicial.")
+        input("\nPressione ENTER para sair...")
         return
 
     tipo_operacao = solicitar_tipo_operacao()
@@ -505,6 +516,7 @@ def main():
     pfx_path = input("Caminho do certificado A1 (.pfx/.p12): ").strip().strip('"')
     if not os.path.isfile(pfx_path):
         print(f"Arquivo não encontrado: {pfx_path}")
+        input("\nPressione ENTER para sair...")
         return
 
     senha = getpass.getpass("Senha do certificado A1: ")
@@ -534,7 +546,9 @@ def main():
         for p in (cert_pem_path, key_pem_path):
             if p and os.path.exists(p):
                 os.remove(p)
-
+        input("\nPressione ENTER para sair...")
 
 if __name__ == "__main__":
     main()
+
+    
